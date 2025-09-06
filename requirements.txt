@@ -11,4 +11,10 @@ flake8
 faiss-cpu
 structlog
 PyMuPDF
+langchain_openai
+streamlit
+langchain-core[tracing]
+pytest
+pandas
+docx2txt
 -e .

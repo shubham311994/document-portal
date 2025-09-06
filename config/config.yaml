@@ -1,0 +1,18 @@
+faiss_db:
+  collection_name: "document_portal"
+
+
+embedding_model:
+  provider: "huggingface"
+  model_name: "BAAI/bge-base-en-v1.5"
+
+
+retriever:
+  top_k: 10
+
+llm:
+  groq:
+    provider: "groq"
+    model_name: "deepseek-r1-distill-llama-70b"
+    temperature: 0
+    max_output_tokens: 2048
