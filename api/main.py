@@ -1,6 +1,8 @@
 import os
 from typing import Any, Dict, List, Optional
 
+from pathlib import Path
+
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.responses import JSONResponse, HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,9 +18,39 @@ from src.document_ingestion.data_ingestion import (
 from src.document_analyser.data_analysis import DocumentAnalyzer
 from src.document_compare.document_compare import DocumentComparisonLLM
 from src.document_chat.retrieval import ConversationalRAG
+from logger.custom_logger import CustomLogger
+
+log = CustomLogger().get_logger(__name__)
+
+
+FAISS_BASE = os.getenv("FAISS_BASE", "faiss_index")
+UPLOAD_BASE = os.getenv("UPLOAD_BASE", "data")
+FAISS_INDEX_NAME = os.getenv("FAISS_INDEX_NAME", "index")
+
+
+class FastAPIFileAdapter:
+    """Adapt FastAPI UploadFile -> .name + .getbuffer() API"""
+
+    def __init__(self, uf: UploadFile):
+        self._uf = uf
+        self.name = uf.filename
+
+    def getbuffer(self) -> bytes:
+        self._uf.file.seek(0)
+        return self._uf.file.read()
+
+
+def _read_pdf_via_handler(handler, path: str) -> str:
+    if hasattr(handler, "read_pdf"):
+        return handler.read_pdf(path)
+    if hasattr(handler, "read_"):
+        return handler.read_(path)
+
+    raise RuntimeError("Handler does not have either read_pdf or read_ method")
 
 
 app = FastAPI(title="Document Portal API", version="0.1")
+BASE_DIR = Path(__file__).resolve().parent.parent
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -26,13 +58,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.mount("/static", StaticFiles(directory="../static"), name="static")
-templates = Jinja2Templates(directory="../templates")
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_ui(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    response = templates.TemplateResponse("index.html", {"request": request})
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.get("/health")
@@ -40,34 +74,15 @@ async def health_check() -> Dict[str, str]:
     return JSONResponse(content={"status": "healthy"})
 
 
-class FastAPIFileAdapter:
-    """Adapt FastAPI UploadFile -> .name = .getbuffer() API"""
-
-    def __init__(self, upload_file: UploadFile):
-        self._upload_file = upload_file
-        self.name = upload_file.filename
-
-    def getbuffer(self) -> bytes:
-        self._upload_file.file.seek(0)
-        return self._upload_file.file.read()
-
-
-def _read_pdf_via_handler(document_handler: DocumentHandler, path: str) -> str:
-    try:
-        pass
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to read PDF: {e}")
-
-
 @app.post("/analyze")
-async def analyze_document(file: UploadFile) -> Dict[str, str]:
+async def analyze_document(file: UploadFile = File(...)) -> Any:
     try:
         document_handler = DocumentHandler()
         saved_path = document_handler.save_pdf(FastAPIFileAdapter(file))
         text = _read_pdf_via_handler(document_handler, saved_path)
 
         analyzer = DocumentAnalyzer()
-        result = analyzer.analyze_metadata(text)
+        result = analyzer.analyze_document(text)
 
         return JSONResponse(content=result)
 
@@ -80,14 +95,20 @@ async def analyze_document(file: UploadFile) -> Dict[str, str]:
 
 @app.post("/compare")
 async def compare_documents(
-    reference_file: UploadFile = File(...), actual_file: UploadFile = File(...)
+    reference: UploadFile = File(...), actual: UploadFile = File(...)
 ) -> Any:
     try:
+        log.info("Starting document comparison")
         document_compare = DocumentComparator()
         ref_path, act_path = document_compare.save_uploaded_files(
-            FastAPIFileAdapter(reference_file), FastAPIFileAdapter(actual_file)
+            FastAPIFileAdapter(reference), FastAPIFileAdapter(actual)
         )
+        log.info(
+            "Files saved for comparison", reference_path=ref_path, actual_path=act_path
+        )
+        _ = ref_path, act_path
         combined_text = document_compare.combine_documents()
+        log.info("Documents combined successfully", combined_length=len(combined_text))
         comparer = DocumentComparisonLLM()
         comparison_df = comparer.compare_documents(combined_text)
 
@@ -179,3 +200,8 @@ async def chat_query_index(
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Query failed: {e}")
+
+
+# command for executing the fast api
+# uvicorn api.main:app --port 8080 --reload
+# uvicorn api.main:app --host 0.0.0.0 --port 8080 --reloa

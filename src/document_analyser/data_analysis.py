@@ -17,9 +17,7 @@ class DocumentAnalyzer:
     def __init__(self):
         self.log = CustomLogger().get_logger(__name__)
         try:
-            self.loader = ModelLoader(
-                "C:\Workspace\LLMOps\document-portal\config\config.yaml"
-            )
+            self.loader = ModelLoader()
             self.llm = self.loader.load_llm()
 
             # prepare parsers
@@ -34,7 +32,7 @@ class DocumentAnalyzer:
             self.log.error("Error initializing DocumentAnalyzer", error=str(e))
             raise DocumentPortalException("Failed to initialize DocumentAnalyzer", sys)
 
-    def analyze_metadata(self, document_text: str) -> dict:
+    def analyze_document(self, document_text: str) -> dict:
         """Analyze the metadata of a document using the pre-trained model.
 
         Raises:

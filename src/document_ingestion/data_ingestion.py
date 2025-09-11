@@ -13,12 +13,12 @@ from typing import List, Dict, Any, Optional, Iterable
 import fitz
 from langchain.schema import Document
 from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain.document_loaders import PyMuPDFLoader
 from langchain_community.document_loaders import (
-    PyMuPDFLoader,
     Docx2txtLoader,
     TextLoader,
 )
-from langchain.vectorstores import FAISS
+from langchain_community.vectorstores import FAISS
 
 from utils.model_loader import ModelLoader
 from utils.file_io import _generate_session_id, save_uploaded_files
@@ -174,6 +174,7 @@ class ChatIngestion:
             self.model_loader = ModelLoader()
 
             self.use_session = use_session_dirs
+            self.session_id = session_id or _generate_session_id()
 
             self.temp_base = Path(temp_base)
             self.temp_base.mkdir(parents=True, exist_ok=True)
@@ -263,11 +264,11 @@ class ChatIngestion:
 
             try:
                 vector_stores = faiss_manager.load_or_create(
-                    texts=texts, metadatas=meta_data
+                    texts=texts, meta_data=meta_data
                 )
             except Exception as e:
                 vector_stores = faiss_manager.load_or_create(
-                    texts=texts, metadatas=meta_data
+                    texts=texts, meta_data=meta_data
                 )
 
             added = faiss_manager.add_documents(split_docs)
@@ -293,8 +294,7 @@ class DocumentHandler:
     ):
         self.log = CustomLogger().get_logger(__name__)
         self.data_dir = data_dir or os.getenv(
-            "DATA_STORAGE_PATH",
-            os.path.join(os.getcwd((), "data", "document_analysis")),
+            "DATA_STORAGE_PATH", os.path.join(os.getcwd(), "data", "document_analysis")
         )
         self.session_id = session_id or _generate_session_id("session")
         self.session_path = os.path.join(self.data_dir, self.session_id)
@@ -364,7 +364,7 @@ class DocumentComparator:
     ):
         self.log = CustomLogger().get_logger(__name__)
         self.base_dir = Path(base_dir)
-        self.session_id = session_id or _generate_session_id()
+        self.session_id = session_id or _generate_session_id("session")
         self.session_path = self.base_dir / self.session_id
         self.session_path.mkdir(parents=True, exist_ok=True)
 
@@ -437,9 +437,9 @@ class DocumentComparator:
             doc_parts = []
             for file in sorted(self.session_path.iterdir()):
                 if file.is_file() and file.suffix.lower() == ".pdf":
-                    text = self.read_pdf(file)
-                    doc_parts.append(f"--- Document: {file.name} ---\n{text}\n")
-            combined_text = "\n".join(doc_parts)
+                    content = self.read_pdf(file)
+                    doc_parts.append(f"Document: {file.name}\n{content}")
+            combined_text = "\n\n".join(doc_parts)
             self.log.info(
                 "PDF files combined successfully",
                 session_id=self.session_id,

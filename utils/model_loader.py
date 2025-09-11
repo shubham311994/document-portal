@@ -1,6 +1,7 @@
 import os
 import sys
 from dotenv import load_dotenv
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 from utils.config_loader import load_config
 from logger.custom_logger import CustomLogger
@@ -35,7 +36,7 @@ class ModelLoader:
 
     def _validate_environment(self):
         """Validate the necessary environment variables. Ensure the API keys are set."""
-        required_keys = ["HUGGINGFACEHUB_API_TOKEN", "GROQ_API_KEY"]
+        required_keys = ["HUGGINGFACEHUB_API_TOKEN", "GROQ_API_KEY", "GOOGLE_API_KEY"]
         self.api_keys = {key: os.getenv(key) for key in required_keys}
         missing_keys = [key for key, value in self.api_keys.items() if not value]
         if missing_keys:
@@ -91,6 +92,14 @@ class ModelLoader:
             temperature=temperature,
             max_tokens=max_tokens,
         )
+
+        if provider == "google":
+            return ChatGoogleGenerativeAI(
+                model=model_name,
+                google_api_key=self.api_keys["GOOGLE_API_KEY"],
+                temperature=temperature,
+                max_output_tokens=max_tokens,
+            )
 
         if provider == "groq":
             return ChatGroq(

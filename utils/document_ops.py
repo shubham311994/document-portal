@@ -6,11 +6,14 @@ from typing import Iterable, List
 from fastapi import UploadFile
 
 from langchain.schema import Document
-from langchain_community.document_loaders import PyPDFLoader, Doc2TextLoader, TextLoader
-from logger import GLOBAL_LOGGER as log
+from langchain_community.document_loaders import PyPDFLoader, TextLoader, Docx2txtLoader
+
+from logger.custom_logger import CustomLogger
 from exceptions.custom_exception import DocumentPortalException
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt"}
+
+log = CustomLogger().get_logger(__name__)
 
 
 def load_documents(file_paths: Iterable[Path]) -> List[Document]:
@@ -21,7 +24,7 @@ def load_documents(file_paths: Iterable[Path]) -> List[Document]:
             if extension == ".pdf":
                 loader = PyPDFLoader(str(path))
             elif extension == ".docx":
-                loader = Doc2TextLoader(str(path))
+                loader = Docx2txtLoader(str(path))
             elif extension == ".txt":
                 loader = TextLoader(str(path), encoding="utf-8")
             else:
