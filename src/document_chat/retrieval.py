@@ -75,7 +75,7 @@ class ConversationalRAG:
                 faiss_index_path,
                 embedding_model,
                 index_name=index_name,
-                allow_dangerous_serialization=True,
+                allow_dangerous_deserialization=True,
             )
 
             if search_kwargs is None:

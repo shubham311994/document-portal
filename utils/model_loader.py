@@ -10,6 +10,7 @@ from exceptions.custom_exception import DocumentPortalException
 # from langchain.document_loaders import PyPDFLoader
 from langchain_openai import ChatOpenAI
 from langchain_huggingface import ChatHuggingFace, HuggingFaceEmbeddings
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 # from langchain.text_splitter import RecursiveCharacterTextSplitter
 # from langchain.vectorstores import FAISS
@@ -54,12 +55,16 @@ class ModelLoader:
 
     def load_embeddings(self):
         """Load and return the embeddings model."""
+        # try:
+        #     embedding_model_name = self.config["embedding_model"]["model_name"]
+        #     embedding_model_object = HuggingFaceEmbeddings(
+        #         model_name=embedding_model_name
+        #     )
+        #     return embedding_model_object
         try:
-            embedding_model_name = self.config["embedding_model"]["model_name"]
-            embedding_model_object = HuggingFaceEmbeddings(
-                model_name=embedding_model_name
-            )
-            return embedding_model_object
+            log.info("Loading embedding model...")
+            model_name = self.config["embedding_model"]["model_name"]
+            return GoogleGenerativeAIEmbeddings(model=model_name)
 
         except Exception as e:
             log.error("Failed to load embeddings model", error=str(e))

@@ -3,9 +3,10 @@ faiss_db:
 
 
 embedding_model:
-  provider: "huggingface"
-  model_name: "BAAI/bge-base-en-v1.5"
-
+  # provider: "huggingface"
+  # model_name: "BAAI/bge-base-en-v1.5"
+  provider: "google"
+  model_name: "models/text-embedding-004"
 
 retriever:
   top_k: 10

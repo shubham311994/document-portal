@@ -186,7 +186,7 @@ async def chat_query_index(
         rag.load_retriever_from_faiss(index_dir)
 
         # Optional: For now we pass empty chat history
-        response = rag.invoke(question=question, chat_history=[])
+        response = rag.invoke(user_input=question, chat_history=[])
 
         return {
             "answer": response,
