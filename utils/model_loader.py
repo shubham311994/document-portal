@@ -7,16 +7,10 @@ from utils.config_loader import load_config
 from logger.custom_logger import CustomLogger
 from exceptions.custom_exception import DocumentPortalException
 
-# from langchain.document_loaders import PyPDFLoader
-from langchain_openai import ChatOpenAI
-from langchain_huggingface import ChatHuggingFace, HuggingFaceEmbeddings
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
+# from langchain_openai import ChatOpenAI
 
-# from langchain.text_splitter import RecursiveCharacterTextSplitter
-# from langchain.vectorstores import FAISS
-# from langchain.prompts import PromptTemplate
-# from langchain_core.output_parsers import StrOutputParser
-# from langchain_core.runnables import RunnablePassthrough
+# from langchain_huggingface import ChatHuggingFace, HuggingFaceEmbeddings
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_groq import ChatGroq
 
 
@@ -113,20 +107,20 @@ class ModelLoader:
                 max_tokens=max_tokens,
                 api_key=self.api_keys["GROQ_API_KEY"],
             )
-        elif provider == "huggingface":
-            return ChatHuggingFace(
-                model_name=model_name,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                api_key=self.api_keys["HUGGINGFACE_API_KEY"],
-            )
-        elif provider == "openai":
-            return ChatOpenAI(
-                model_name=model_name,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                api_key=self.api_keys["OPENAI_API_KEY"],
-            )
+        # elif provider == "huggingface":
+        #     return ChatHuggingFace(
+        #         model_name=model_name,
+        #         temperature=temperature,
+        #         max_tokens=max_tokens,
+        #         api_key=self.api_keys["HUGGINGFACE_API_KEY"],
+        #     )
+        # elif provider == "openai":
+        #     return ChatOpenAI(
+        #         model_name=model_name,
+        #         temperature=temperature,
+        #         max_tokens=max_tokens,
+        #         api_key=self.api_keys["OPENAI_API_KEY"],
+        #     )
         else:
             log.error("Unsupported LLM provider", provider=provider)
             raise ValueError(f"Unsupported LLM provider: {provider}", sys)

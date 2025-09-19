@@ -13,12 +13,12 @@ from src.document_ingestion.data_ingestion import (
     DocumentHandler,
     DocumentComparator,
     ChatIngestion,
-    FaissManager,
 )
 from src.document_analyser.data_analysis import DocumentAnalyzer
 from src.document_compare.document_compare import DocumentComparisonLLM
 from src.document_chat.retrieval import ConversationalRAG
 from logger.custom_logger import CustomLogger
+from utils.document_ops import FastAPIFileAdapter, read_pdf_via_handler
 
 log = CustomLogger().get_logger(__name__)
 
@@ -26,28 +26,6 @@ log = CustomLogger().get_logger(__name__)
 FAISS_BASE = os.getenv("FAISS_BASE", "faiss_index")
 UPLOAD_BASE = os.getenv("UPLOAD_BASE", "data")
 FAISS_INDEX_NAME = os.getenv("FAISS_INDEX_NAME", "index")
-
-
-class FastAPIFileAdapter:
-    """Adapt FastAPI UploadFile -> .name + .getbuffer() API"""
-
-    def __init__(self, uf: UploadFile):
-        self._uf = uf
-        self.name = uf.filename
-
-    def getbuffer(self) -> bytes:
-        self._uf.file.seek(0)
-        return self._uf.file.read()
-
-
-def _read_pdf_via_handler(handler, path: str) -> str:
-    if hasattr(handler, "read_pdf"):
-        return handler.read_pdf(path)
-    if hasattr(handler, "read_"):
-        return handler.read_(path)
-
-    raise RuntimeError("Handler does not have either read_pdf or read_ method")
-
 
 app = FastAPI(title="Document Portal API", version="0.1")
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -79,7 +57,7 @@ async def analyze_document(file: UploadFile = File(...)) -> Any:
     try:
         document_handler = DocumentHandler()
         saved_path = document_handler.save_pdf(FastAPIFileAdapter(file))
-        text = _read_pdf_via_handler(document_handler, saved_path)
+        text = read_pdf_via_handler(document_handler, saved_path)
 
         analyzer = DocumentAnalyzer()
         result = analyzer.analyze_document(text)

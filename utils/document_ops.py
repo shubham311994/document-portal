@@ -67,6 +67,18 @@ def concat_for_comparison(ref_docs: List[Document], act_docs: List[Document]) ->
     return f"<<<REFERENCE>>>\n{left}\n<<<ACTUAL>>>\n{right}\n<<<END>>>"
 
 
+class FastAPIFileAdapter:
+    """Adapt FastAPI UploadFile -> .name + .getbuffer() API"""
+
+    def __init__(self, uf: UploadFile):
+        self._uf = uf
+        self.name = uf.filename
+
+    def getbuffer(self) -> bytes:
+        self._uf.file.seek(0)
+        return self._uf.file.read()
+
+
 def read_pdf_via_handler(handler, path: str) -> str:
     if hasattr(handler, "read_pdf"):
         return handler.read_pdf(path)
